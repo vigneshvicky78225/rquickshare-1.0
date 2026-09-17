@@ -16,3 +16,5 @@ mod get_files_metadata;
 pub use get_files_metadata::*;
 mod network_diagnostics;
 pub use network_diagnostics::*;
+mod tray;
+pub use tray::*;

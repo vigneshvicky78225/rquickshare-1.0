@@ -13,10 +13,8 @@ pub async fn change_device_name(
         return Err(e.to_string());
     }
 
-    let mut rqs = state.rqs.lock().unwrap();
-    rqs.device_name = device_name;
-    
-    rqs.stop_discovery();
+    let mut rqs = state.rqs.lock().map_err(|e| e.to_string())?;
+    rqs.set_device_name(device_name);
 
     Ok(())
 }

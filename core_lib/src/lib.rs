@@ -27,7 +27,10 @@ mod utils;
 
 pub use hdl::{EndpointInfo, OutboundPayload, State, Visibility};
 pub use manager::SendInfo;
-pub use utils::{get_local_ip_addresses, DeviceType};
+pub use utils::{
+    get_detailed_network_interfaces, get_local_ip_addresses, probe_ble_subsystem, BleProbeResult,
+    DeviceType, NetworkInterfaceInfo,
+};
 
 pub mod sharing_nearby {
     include!(concat!(env!("OUT_DIR"), "/sharing.nearby.rs"));
@@ -58,11 +61,14 @@ pub struct RQS {
     // Used to trigger a change in the mDNS visibility (and later on, BLE)
     pub visibility_sender: Arc<Mutex<watch::Sender<Visibility>>>,
     visibility_receiver: watch::Receiver<Visibility>,
+    pub device_name_sender: Arc<Mutex<watch::Sender<String>>>,
+    device_name_receiver: watch::Receiver<String>,
 
     // Only used to send the info "a nearby device is sharing"
     ble_sender: broadcast::Sender<()>,
 
     port_number: Option<u32>,
+    pub bound_port: Option<u16>,
 
     pub message_sender: broadcast::Sender<ChannelMessage>,
     pub device_name: String,
@@ -91,16 +97,31 @@ impl RQS {
         let (visibility_sender, visibility_receiver) = watch::channel(Visibility::Invisible);
         let _ = visibility_sender.send(visibility);
 
+        let initial_name = device_name.unwrap_or_else(|| {
+            sys_metrics::host::get_hostname().unwrap_or(String::from("Unknown"))
+        });
+        let (device_name_sender, device_name_receiver) = watch::channel(initial_name.clone());
+
         Self {
             tracker: None,
             ctoken: None,
             discovery_ctk: None,
             visibility_sender: Arc::new(Mutex::new(visibility_sender)),
             visibility_receiver,
+            device_name_sender: Arc::new(Mutex::new(device_name_sender)),
+            device_name_receiver,
             ble_sender,
             port_number,
+            bound_port: None,
             message_sender,
-            device_name: device_name.unwrap_or_else(|| sys_metrics::host::get_hostname().unwrap_or(String::from("Unknown"))),
+            device_name: initial_name,
+        }
+    }
+
+    pub fn set_device_name(&mut self, name: String) {
+        self.device_name = name.clone();
+        if let Ok(sender) = self.device_name_sender.lock() {
+            let _ = sender.send(name);
         }
     }
 
@@ -121,6 +142,7 @@ impl RQS {
             TcpListener::bind(format!("0.0.0.0:{}", self.port_number.unwrap_or(0))).await?;
         let binded_addr = tcp_listener.local_addr()?;
         info!("TcpListener on: {}", binded_addr);
+        self.bound_port = Some(binded_addr.port());
 
         // MPSC for the TcpServer
         let send_channel = mpsc::channel(10);
@@ -148,12 +170,11 @@ impl RQS {
             self.ble_sender.subscribe(),
             self.visibility_sender.clone(),
             self.visibility_receiver.clone(),
+            self.device_name_receiver.clone(),
             self.device_name.clone(),
         )?;
         let ctk = ctoken.clone();
         tracker.spawn(async move { mdns.run(ctk).await });
-
-        tracker.close();
 
         Ok((send_channel.0, self.ble_sender.subscribe()))
     }
@@ -162,6 +183,9 @@ impl RQS {
         &mut self,
         sender: broadcast::Sender<EndpointInfo>,
     ) -> Result<(), anyhow::Error> {
+        // Cancel any running discovery before starting a new one to prevent orphaned tasks
+        self.stop_discovery();
+
         let tracker = self
             .tracker
             .as_ref()
@@ -202,10 +226,9 @@ impl RQS {
     }
 
     pub fn change_visibility(&mut self, nv: Visibility) {
-        self.visibility_sender
-            .lock()
-            .unwrap()
-            .send_modify(|state| *state = nv);
+        if let Ok(lock) = self.visibility_sender.lock() {
+            lock.send_modify(|state| *state = nv);
+        }
     }
 
     pub async fn stop(&mut self) {
@@ -216,6 +239,7 @@ impl RQS {
         }
 
         if let Some(tracker) = &self.tracker {
+            tracker.close();
             tracker.wait().await;
         }
 
@@ -226,7 +250,8 @@ impl RQS {
     // Setting None here will resume the default settings
     pub fn set_download_path(&self, p: Option<PathBuf>) {
         debug!("Setting the download path to {:?}", p);
-        let mut guard = CUSTOM_DOWNLOAD.write().unwrap();
-        *guard = p;
+        if let Ok(mut guard) = CUSTOM_DOWNLOAD.write() {
+            *guard = p;
+        }
     }
 }

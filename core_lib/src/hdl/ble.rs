@@ -1,4 +1,4 @@
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use anyhow::anyhow;
 use btleplug::api::{Central, CentralEvent, Manager as _, ScanFilter};
@@ -42,7 +42,7 @@ impl BleListener {
             })
             .await?;
 
-        let mut last_alert = SystemTime::UNIX_EPOCH;
+        let mut last_alert: Option<tokio::time::Instant> = None;
 
         loop {
             tokio::select! {
@@ -60,20 +60,20 @@ impl BleListener {
                                 continue;
                             }
 
-                            let now = SystemTime::now();
-                            // Don't spam, max once per 30s
-                            if now.duration_since(last_alert)? <= Duration::from_secs(30) {
-                                continue;
+                            let now = tokio::time::Instant::now();
+                            // Don't spam, max once per 30s using monotonic clock
+                            if let Some(prev) = last_alert {
+                                if now.duration_since(prev) <= Duration::from_secs(30) {
+                                    continue;
+                                }
                             }
 
                             debug!("{INNER_NAME}: A device ({id}) is sharing ({service_data:?}) nearby");
-                            self.sender.send(())?;
-                            last_alert = now;
+                            let _ = self.sender.send(());
+                            last_alert = Some(now);
                         },
                         // Not interesting for us
-                        _ => {
-                            // trace!("{INNER_NAME}: Another CentralEvent got the same services: {:?}", e);
-                        }
+                        _ => {}
                     }
                 }
             }

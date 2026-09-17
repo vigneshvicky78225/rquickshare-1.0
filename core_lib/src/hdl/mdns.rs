@@ -40,8 +40,10 @@ pub struct MDnsServer {
     ble_receiver: Receiver<()>,
     visibility_sender: Arc<Mutex<watch::Sender<Visibility>>>,
     visibility_receiver: watch::Receiver<Visibility>,
-    #[allow(dead_code)]
+    device_name_receiver: watch::Receiver<String>,
     device_name: String,
+    endpoint_id: [u8; 4],
+    service_port: u16,
 }
 
 impl MDnsServer {
@@ -51,6 +53,7 @@ impl MDnsServer {
         ble_receiver: Receiver<()>,
         visibility_sender: Arc<Mutex<watch::Sender<Visibility>>>,
         visibility_receiver: watch::Receiver<Visibility>,
+        device_name_receiver: watch::Receiver<String>,
         device_name: String,
     ) -> Result<Self, anyhow::Error> {
         let service_info = Self::build_service(endpoint_id, service_port, DeviceType::Laptop, &device_name)?;
@@ -61,7 +64,10 @@ impl MDnsServer {
             ble_receiver,
             visibility_sender,
             visibility_receiver,
+            device_name_receiver,
             device_name,
+            endpoint_id,
+            service_port,
         })
     }
 
@@ -84,6 +90,20 @@ impl MDnsServer {
                         Err(err) => return Err(err.into()),
                     }
                 },
+                _ = self.device_name_receiver.changed() => {
+                    let new_name = self.device_name_receiver.borrow_and_update().clone();
+                    debug!("{INNER_NAME}: device_name changed to: {new_name}");
+                    if new_name != self.device_name {
+                        let _ = self.daemon.unregister(self.service_info.get_fullname());
+                        self.device_name = new_name;
+                        if let Ok(new_service) = Self::build_service(self.endpoint_id, self.service_port, DeviceType::Laptop, &self.device_name) {
+                            self.service_info = new_service;
+                            if visibility != Visibility::Invisible {
+                                let _ = self.daemon.register(self.service_info.clone());
+                            }
+                        }
+                    }
+                }
                 _ = self.visibility_receiver.changed() => {
                     visibility = *self.visibility_receiver.borrow_and_update();
 

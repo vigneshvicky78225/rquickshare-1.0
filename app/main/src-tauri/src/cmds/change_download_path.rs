@@ -6,9 +6,7 @@ use crate::AppState;
 pub fn change_download_path(message: Option<String>, state: tauri::State<'_, AppState>) {
     info!("change_download_path: {message:?}");
 
-    state
-        .rqs
-        .lock()
-        .unwrap()
-        .set_download_path(message.map(PathBuf::from));
+    if let Ok(rqs) = state.rqs.lock() {
+        rqs.set_download_path(message.map(PathBuf::from));
+    }
 }

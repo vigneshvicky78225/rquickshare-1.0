@@ -27,66 +27,152 @@
     font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
     -webkit-font-smoothing: antialiased;
   }
+
+  /* Typography Scale Tokens */
+  .text-display {
+    font-size: 1.5rem;
+    line-height: 2rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+  .text-headline {
+    font-size: 1.25rem;
+    line-height: 1.75rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .text-title {
+    font-size: 1rem;
+    line-height: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+  .text-body {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 400;
+  }
+  .text-body-sm {
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    font-weight: 400;
+  }
+  .text-caption {
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 400;
+    letter-spacing: 0.01em;
+  }
+  .text-label {
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
 }
 
 :root {
+  /* Primary & Accent (Quick Share Blue/Teal) */
   --m3-primary: #006874;
   --m3-on-primary: #ffffff;
   --m3-primary-container: #97f0ff;
   --m3-on-primary-container: #001f24;
+
+  /* Secondary */
   --m3-secondary: #4a6267;
   --m3-on-secondary: #ffffff;
   --m3-secondary-container: #cde7ec;
   --m3-on-secondary-container: #051f23;
-  --m3-surface: #f8f9f7;
-  --m3-on-surface: #1a1c1a;
-  --m3-surface-variant: #dbe4e6;
-  --m3-on-surface-variant: #3f484a;
-  --m3-surface-container-low: #f3f4f2;
-  --m3-surface-container: #ecedeb;
-  --m3-surface-container-high: #e7e8e6;
-  --m3-surface-container-highest: #e1e3e1;
-  --m3-outline: #6f797b;
-  --m3-outline-variant: #bfc8ca;
+
+  /* Clean Linux Surfaces - Light */
+  --m3-surface: #f8f9fa;
+  --m3-on-surface: #191c1d;
+  --m3-surface-variant: #e1e3e5;
+  --m3-on-surface-variant: #40484a;
+  --m3-surface-container-low: #f2f4f6;
+  --m3-surface-container: #eaedef;
+  --m3-surface-container-high: #e2e5e8;
+  --m3-surface-container-highest: #d9dce0;
+
+  /* Borders & Outlines */
+  --m3-outline: #70787a;
+  --m3-outline-variant: #c0c8cb;
+
+  /* Semantics */
   --m3-error: #ba1a1a;
   --m3-on-error: #ffffff;
   --m3-error-container: #ffdad6;
   --m3-on-error-container: #410002;
-  --m3-success: #198754;
+
+  --m3-success: #16a34a;
   --m3-on-success: #ffffff;
+  --m3-success-container: #dcfce7;
+  --m3-on-success-container: #14532d;
+
+  --m3-warning: #d97706;
+  --m3-on-warning: #ffffff;
+  --m3-warning-container: #fef3c7;
+  --m3-on-warning-container: #78350f;
+
+  --m3-info: #0284c7;
+  --m3-on-info: #ffffff;
+  --m3-info-container: #e0f2fe;
+  --m3-on-info-container: #0369a1;
 }
 
 html.dark {
-  --m3-primary: #4fd8eb;
+  /* Primary & Accent - Dark Mode */
+  --m3-primary: #38bdf8;
   --m3-on-primary: #00363d;
   --m3-primary-container: #004f58;
-  --m3-on-primary-container: #97f0ff;
+  --m3-on-primary-container: #b3f2ff;
+
+  /* Secondary - Dark Mode */
   --m3-secondary: #b1cbcf;
   --m3-on-secondary: #1c3438;
   --m3-secondary-container: #334b4f;
   --m3-on-secondary-container: #cde7ec;
-  --m3-surface: #111414;
-  --m3-on-surface: #e1e3e3;
-  --m3-surface-variant: #3f484a;
-  --m3-on-surface-variant: #bfc8ca;
-  --m3-surface-container-low: #191c1c;
-  --m3-surface-container: #1d2020;
-  --m3-surface-container-high: #272a2a;
-  --m3-surface-container-highest: #323535;
-  --m3-outline: #899294;
-  --m3-outline-variant: #3f484a;
+
+  /* Clean Linux Surfaces - Dark (Slate/Zinc neutral) */
+  --m3-surface: #101314;
+  --m3-on-surface: #e1e3e4;
+  --m3-surface-variant: #282d30;
+  --m3-on-surface-variant: #c0c8cb;
+  --m3-surface-container-low: #171b1d;
+  --m3-surface-container: #1d2224;
+  --m3-surface-container-high: #24292c;
+  --m3-surface-container-highest: #2e3438;
+
+  /* Borders & Outlines */
+  --m3-outline: #899295;
+  --m3-outline-variant: #3d4447;
+
+  /* Semantics - Dark Mode */
   --m3-error: #ffb4ab;
   --m3-on-error: #690005;
   --m3-error-container: #93000a;
-  --m3-on-error-container: #ffb4ab;
-  --m3-success: #4cd98b;
-  --m3-on-success: #00391b;
+  --m3-on-error-container: #ffdad6;
+
+  --m3-success: #4ade80;
+  --m3-on-success: #052e16;
+  --m3-success-container: #14532d;
+  --m3-on-success-container: #bbf7d0;
+
+  --m3-warning: #fbbf24;
+  --m3-on-warning: #451a03;
+  --m3-warning-container: #78350f;
+  --m3-on-warning-container: #fef3c7;
+
+  --m3-info: #38bdf8;
+  --m3-on-info: #082f49;
+  --m3-info-container: #075985;
+  --m3-on-info-container: #e0f2fe;
 }
 
 html,
 body,
 #app {
-  font-family: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Cantarell, "Ubuntu", "Helvetica Neue", 'Outfit', sans-serif;
   outline: 1px solid transparent;
   -webkit-backface-visibility: hidden;
   transform: translateZ(0);

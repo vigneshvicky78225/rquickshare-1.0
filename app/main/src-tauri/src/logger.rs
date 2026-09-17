@@ -87,29 +87,26 @@ fn get_log_file_path(
     if path.exists() {
         let log_size = File::open(&path)?.metadata()?.len() as u128;
         if log_size > max_file_size {
-            let to = dir.as_ref().join(format!(
-                "{}_{}.log",
-                file_name,
-                OffsetDateTime::now_utc()
-                    .format(
-                        &time::format_description::parse(
-                            "[year]-[month]-[day]_[hour]-[minute]-[second]"
-                        )
-                        .unwrap()
-                    )
-                    .unwrap(),
-            ));
+            let now = OffsetDateTime::now_utc();
+            let timestamp_str = format!(
+                "{:04}-{:02}-{:02}_{:02}-{:02}-{:02}",
+                now.year(),
+                u8::from(now.month()),
+                now.day(),
+                now.hour(),
+                now.minute(),
+                now.second()
+            );
+            let to = dir.as_ref().join(format!("{file_name}_{timestamp_str}.log"));
 
             if to.is_file() {
                 let mut to_bak = to.clone();
-                to_bak.set_file_name(format!(
-                    "{}.bak",
-                    to_bak.file_name().unwrap().to_string_lossy()
-                ));
-                std::fs::rename(&to, to_bak)?;
+                let orig_name = to.file_name().map(|f| f.to_string_lossy()).unwrap_or_default();
+                to_bak.set_file_name(format!("{orig_name}.bak"));
+                let _ = std::fs::rename(&to, to_bak);
             }
 
-            std::fs::rename(&path, to)?;
+            let _ = std::fs::rename(&path, to);
         }
     }
 

@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, watch } from 'vue';
-import { listen, UnlistenFn } from '@tauri-apps/api/event';
+import { UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { getVersion } from '@tauri-apps/api/app';
 import { isPermissionGranted, requestPermission } from '@tauri-apps/plugin-notification';
 import { gt } from 'semver';
 
 import { useAppStore } from '../../vue_lib/stores/useAppStore';
-import { EndpointInfo } from '@martichou/core_lib/bindings/EndpointInfo';
-import { ChannelMessage } from '@martichou/core_lib/bindings/ChannelMessage';
+import { tauriService } from '../../vue_lib/services/tauriService';
 import ToastNotification from '../../vue_lib/components/organisms/ToastNotification.vue';
 
 import Header from './Header.vue';
@@ -19,13 +18,16 @@ import NetworkDiagnosticsView from './NetworkDiagnosticsView.vue';
 import SettingsView from './SettingsView.vue';
 import IncomingConsentModal from './IncomingConsentModal.vue';
 import TransferModal from './TransferModal.vue';
+import SendConfirmationModal from './SendConfirmationModal.vue';
+import DesignSystemPreview from '../ui/DesignSystemPreview.vue';
 
 const store = useAppStore();
 const unlisteners: UnlistenFn[] = [];
 
 onMounted(async () => {
-	// 1. Load persisted settings
+	// 1. Load persisted settings and transfer history
 	await store.loadSettings();
+	await store.loadTransferHistory();
 
 	// 2. Fetch app version
 	try {
@@ -49,45 +51,53 @@ onMounted(async () => {
 	try {
 		// Endpoint discovery events
 		unlisteners.push(
-			await listen<EndpointInfo>('rs2js_endpointinfo', (event) => {
-				store.handleEndpointInfo(event.payload);
+			await tauriService.onEndpointInfo((info) => {
+				store.handleEndpointInfo(info);
 			})
 		);
 
 		// Transfer messages & progress
 		unlisteners.push(
-			await listen<ChannelMessage>('rs2js_channelmessage', (event) => {
-				store.handleChannelMessage(event.payload);
+			await tauriService.onChannelMessage((msg) => {
+				store.handleChannelMessage(msg);
 			})
 		);
 
 		// Visibility updates from backend
 		unlisteners.push(
-			await listen('visibility_updated', () => {
+			await tauriService.onVisibilityUpdated(() => {
 				store.loadSettings();
 			})
 		);
 
 		// Window drag-and-drop listener
-		const currentWin = getCurrentWindow();
-		unlisteners.push(
-			await currentWin.onDragDropEvent((event) => {
-				if (event.payload.type === 'over') {
-					store.isDragHovering = true;
-				} else if (event.payload.type === 'drop') {
-					store.isDragHovering = false;
-					store.addFilePaths(event.payload.paths);
-				} else {
-					store.isDragHovering = false;
-				}
-			})
-		);
+		try {
+			const currentWin = getCurrentWindow();
+			unlisteners.push(
+				await currentWin.onDragDropEvent((event) => {
+					if (event.payload.type === 'over') {
+						store.isDragHovering = true;
+					} else if (event.payload.type === 'drop') {
+						store.isDragHovering = false;
+						store.addFilePaths(event.payload.paths);
+					} else {
+						store.isDragHovering = false;
+					}
+				})
+			);
+		} catch {
+			// Running in browser preview
+		}
 	} catch (e) {
 		console.error('Error establishing Tauri listeners:', e);
 	}
 
 	// 5. Automatically initiate local device discovery
-	await store.startDiscovery();
+	try {
+		await store.startDiscovery();
+	} catch {
+		// Browser preview fallback
+	}
 
 	// 6. Check for latest version quietly in background
 	checkLatestVersion();
@@ -139,14 +149,14 @@ async function checkLatestVersion() {
 			<!-- Home / Share View -->
 			<div
 				v-if="store.activeTab === 'home'"
-				class="flex-1 flex flex-col md:flex-row p-6 gap-6 overflow-hidden bg-m3-surface-container-low/60">
+				class="flex-1 flex flex-col sm:flex-row p-3 sm:p-4 md:p-6 gap-3 sm:gap-4 md:gap-6 overflow-y-auto sm:overflow-hidden bg-m3-surface-container-low/60">
 				<!-- Left Hero: Drop Zone & Selected Files -->
-				<div class="flex-1 flex flex-col min-w-0 h-full">
+				<div class="flex-1 flex flex-col min-w-0 min-h-[260px] sm:min-h-0 sm:h-full">
 					<DropZone />
 				</div>
 
 				<!-- Right Panel: Discovery Radar & Devices List -->
-				<div class="w-full md:w-80 lg:w-96 flex flex-col min-w-0 h-full">
+				<div class="w-full sm:w-72 md:w-80 lg:w-96 flex flex-col min-w-0 min-h-[240px] sm:min-h-0 sm:h-full shrink-0">
 					<DiscoveryRadar />
 				</div>
 			</div>
@@ -159,10 +169,14 @@ async function checkLatestVersion() {
 
 			<!-- Tabbed Settings View -->
 			<SettingsView v-else-if="store.activeTab === 'settings'" />
+
+			<!-- Design System Showcase View -->
+			<DesignSystemPreview v-else-if="store.activeTab === 'design-system'" />
 		</main>
 
 		<!-- Modals -->
 		<IncomingConsentModal />
 		<TransferModal />
+		<SendConfirmationModal />
 	</div>
 </template>

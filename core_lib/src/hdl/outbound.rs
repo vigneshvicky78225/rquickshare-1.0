@@ -683,7 +683,7 @@ impl OutboundRequest {
                         .ok_or_else(|| anyhow!("Failed to get file_name for {f}"))?;
                     let fmeta = FileMetadata {
                         payload_id: Some(rand::thread_rng().gen::<i64>()),
-                        name: Some(fname.to_os_string().into_string().unwrap()),
+                        name: Some(fname.to_string_lossy().to_string()),
                         size: Some(fmetadata.size() as i64),
                         mime_type: Some(ftype),
                         r#type: Some(meta_type.into()),
@@ -799,13 +799,13 @@ impl OutboundRequest {
                                 break;
                             }
 
-                            if curr_state.file.is_none() {
+                            let Some(ref file) = curr_state.file else {
                                 warn!("File {current} is none");
                                 break;
-                            }
+                            };
 
                             let mut buffer = vec![0u8; 512 * 1024];
-                            let bytes_read = curr_state.file.as_ref().unwrap().read(&mut buffer)?;
+                            let bytes_read = (&*file).read(&mut buffer)?;
 
                             (
                                 InternalFileInfo {

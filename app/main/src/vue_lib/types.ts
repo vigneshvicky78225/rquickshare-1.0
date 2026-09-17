@@ -2,7 +2,7 @@ import { State } from '@martichou/core_lib/bindings/State';
 import { DeviceType as CoreDeviceType } from '@martichou/core_lib/bindings/DeviceType';
 import { Visibility } from '@martichou/core_lib/bindings/Visibility';
 
-export type DeviceType = CoreDeviceType;
+export type DeviceType = CoreDeviceType | 'Desktop';
 
 export type DeviceState =
 	| 'DISCOVERING'
@@ -32,6 +32,15 @@ export type TransferState =
 	| 'REJECTED'
 	| 'FAILED';
 
+export type TransferCenterFilter =
+	| 'ALL'
+	| 'ACTIVE'
+	| 'COMPLETED'
+	| 'FAILED'
+	| 'CANCELLED'
+	| 'SENT'
+	| 'RECEIVED';
+
 export interface TransferFile {
 	name: string;
 	size: number;
@@ -49,6 +58,7 @@ export interface TransferItem {
 	rawState?: State;
 	files: TransferFile[];
 	currentFile?: string;
+	currentFileIndex?: number;
 	totalBytes: number;
 	ackBytes: number;
 	speedBytesPerSec: number;
@@ -89,6 +99,34 @@ export interface ErrorState {
 	recoveryAction?: 'RETRY' | 'DISMISS' | 'SEARCH_AGAIN' | 'SETTINGS';
 }
 
+export interface NetworkInterfaceDetail {
+	name: string;
+	ip: string;
+	netmask?: string;
+	is_loopback: boolean;
+}
+
+export interface BleDiagnosticsInfo {
+	available: boolean;
+	adapter_name?: string;
+	adapter_address?: string;
+	is_powered: boolean;
+	message: string;
+}
+
+export interface StorageDiagnosticsInfo {
+	download_path: string;
+	exists: boolean;
+	is_writable: boolean;
+	available_bytes?: number;
+}
+
+export interface PortDiagnosticsInfo {
+	port: number;
+	is_listening: boolean;
+	probe_latency_ms?: number;
+}
+
 export interface NetworkDiagnostics {
 	localIp?: string;
 	local_ips?: string[];
@@ -100,6 +138,16 @@ export interface NetworkDiagnostics {
 	bleAvailable?: boolean;
 	ble_supported?: boolean;
 	firewallStatus?: 'OK' | 'WARNING' | 'UNKNOWN';
+
+	// Rich verified diagnostics
+	interfaces?: NetworkInterfaceDetail[];
+	primary_ip?: string;
+	port_status?: PortDiagnosticsInfo;
+	ble_status?: BleDiagnosticsInfo;
+	storage_status?: StorageDiagnosticsInfo;
+	device_name?: string;
+	mdns_service_type?: string;
+	timestamp?: number;
 }
 
 // Backward-compatible types for existing components
@@ -167,6 +215,7 @@ export interface Toast {
 export enum ToastType {
 	Success = 'SUCCESS',
 	Error = 'ERROR',
+	Warning = 'WARNING',
 	Info = 'INFO',
 }
 
@@ -176,33 +225,33 @@ export enum ToastType {
 export function mapRustStateToTransferState(rustState: State | undefined): TransferState {
 	if (!rustState) return 'QUEUED';
 	switch (rustState) {
-		case 'Initial':
-			return 'PREPARING';
-		case 'ReceivedConnectionRequest':
-		case 'SentUkeyServerInit':
-		case 'SentUkeyClientInit':
-		case 'SentUkeyClientFinish':
-		case 'SentPairedKeyEncryption':
-		case 'ReceivedUkeyClientFinish':
-		case 'SentConnectionResponse':
-		case 'SentPairedKeyResult':
-		case 'SentIntroduction':
-		case 'ReceivedPairedKeyResult':
-			return 'CONNECTING';
-		case 'WaitingForUserConsent':
-			return 'WAITING_ACCEPT';
-		case 'ReceivingFiles':
-		case 'SendingFiles':
-			return 'TRANSFERRING';
-		case 'Finished':
-			return 'COMPLETED';
-		case 'Cancelled':
-			return 'CANCELLED';
-		case 'Rejected':
-			return 'REJECTED';
-		case 'Disconnected':
-			return 'FAILED';
-		default:
-			return 'PREPARING';
+	case 'Initial':
+		return 'PREPARING';
+	case 'ReceivedConnectionRequest':
+	case 'SentUkeyServerInit':
+	case 'SentUkeyClientInit':
+	case 'SentUkeyClientFinish':
+	case 'SentPairedKeyEncryption':
+	case 'ReceivedUkeyClientFinish':
+	case 'SentConnectionResponse':
+	case 'SentPairedKeyResult':
+	case 'SentIntroduction':
+	case 'ReceivedPairedKeyResult':
+		return 'CONNECTING';
+	case 'WaitingForUserConsent':
+		return 'WAITING_ACCEPT';
+	case 'ReceivingFiles':
+	case 'SendingFiles':
+		return 'TRANSFERRING';
+	case 'Finished':
+		return 'COMPLETED';
+	case 'Cancelled':
+		return 'CANCELLED';
+	case 'Rejected':
+		return 'REJECTED';
+	case 'Disconnected':
+		return 'FAILED';
+	default:
+		return 'PREPARING';
 	}
 }

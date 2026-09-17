@@ -16,10 +16,10 @@
     ],
     "resources": [],
     "externalBin": [],
-    "copyright": "",
-    "category": "DeveloperTool",
-    "shortDescription": "",
-    "longDescription": "",
+    "copyright": "Copyright © 2024-2026 RQuickShare Contributors",
+    "category": "Utility",
+    "shortDescription": "Seamless file sharing between Android and Linux via Quick Share",
+    "longDescription": "RQuickShare is an open-source implementation of Nearby Share / Quick Share for Linux, enabling fast, seamless, and secure file sharing with Android devices.",
     "macOS": {
       "frameworks": [],
       "exceptionDomain": "",
@@ -54,7 +54,11 @@
       }
     ],
     "security": {
-      "csp": null
+      "csp": null,
+      "assetProtocol": {
+        "enable": true,
+        "scope": ["**"]
+      }
     }
   }
 }

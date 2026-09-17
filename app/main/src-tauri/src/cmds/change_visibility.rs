@@ -6,5 +6,7 @@ use crate::AppState;
 pub fn change_visibility(message: Visibility, state: tauri::State<'_, AppState>) {
     info!("change_visibility: {message:?}");
 
-    state.rqs.lock().unwrap().change_visibility(message);
+    if let Ok(mut rqs) = state.rqs.lock() {
+        rqs.change_visibility(message);
+    }
 }

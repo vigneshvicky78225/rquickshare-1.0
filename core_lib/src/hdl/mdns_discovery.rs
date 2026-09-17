@@ -85,7 +85,16 @@ impl MDnsDiscovery {
 
                                     let ip_port = format!("{ip}:{port}");
                                     let fullname = info.get_fullname().to_string();
-                                    if TcpStream::connect(&ip_port).await.is_ok() {
+                                    // Bound TCP connect probe to 1500ms so unresponsive devices don't stall the mDNS browse loop
+                                    let is_alive = match tokio::time::timeout(
+                                        std::time::Duration::from_millis(1500),
+                                        TcpStream::connect(&ip_port)
+                                    ).await {
+                                        Ok(Ok(_)) => true,
+                                        _ => false,
+                                    };
+
+                                    if is_alive {
                                         let ei = EndpointInfo {
                                             fullname: fullname.clone(),
                                             id: ip_port,

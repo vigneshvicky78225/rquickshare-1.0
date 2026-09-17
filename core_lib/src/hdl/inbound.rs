@@ -534,13 +534,12 @@ impl InboundRequest {
                             ));
                         }
 
-                        self.state
+                        let buffer = self.state
                             .payload_buffers
                             .entry(payload_id)
                             .or_insert_with(|| Vec::with_capacity(header.total_size() as usize));
 
-                        // Get the current length of the buffer, if it exists, without holding a mutable borrow.
-                        let buffer_len = self.state.payload_buffers.get(&payload_id).unwrap().len();
+                        let buffer_len = buffer.len();
                         if chunk.offset() != buffer_len as i64 {
                             self.state.payload_buffers.remove(&payload_id);
                             return Err(anyhow!(
@@ -550,7 +549,6 @@ impl InboundRequest {
                             ));
                         }
 
-                        let buffer = self.state.payload_buffers.get_mut(&payload_id).unwrap();
                         if let Some(body) = &chunk.body {
                             buffer.extend(body);
                         }
@@ -558,52 +556,51 @@ impl InboundRequest {
                         if (chunk.flags() & 1) == 1 {
                             debug!("Chunk flags & 1 == 1 ?? End of data ??");
 
-                            if self.state.text_payload.is_some()
-                                && self.state.text_payload.as_ref().unwrap().get_i64_value()
-                                    == payload_id
-                            {
+                            if self.state.text_payload.as_ref().map(|tp| tp.get_i64_value() == payload_id).unwrap_or(false) {
                                 info!("Transfer finished");
                                 let end_index =
                                     buffer.iter().position(|&b| b == 16).unwrap_or(buffer.len());
                                 let payload = std::str::from_utf8(&buffer[..end_index])?.to_owned();
 
-                                match self.state.text_payload.clone().unwrap() {
-                                    TextPayloadInfo::Url(_) => {
-                                        self.update_state(
-                                            |e| {
-                                                if let Some(tmd) = e.transfer_metadata.as_mut() {
-                                                    tmd.text_payload = Some(payload);
-                                                    tmd.text_type = Some(TextPayloadType::Url);
-                                                }
-                                            },
-                                            false,
-                                        )
-                                        .await;
-                                    }
-                                    TextPayloadInfo::Text(_) => {
-                                        self.update_state(
-                                            |e| {
-                                                if let Some(tmd) = e.transfer_metadata.as_mut() {
-                                                    tmd.text_payload = Some(payload);
-                                                    tmd.text_type = Some(TextPayloadType::Text);
-                                                }
-                                            },
-                                            false,
-                                        )
-                                        .await;
-                                    }
-                                    TextPayloadInfo::Wifi((_, ssid)) => {
-                                        self.update_state(
-                                            |e| {
-                                                if let Some(tmd) = e.transfer_metadata.as_mut() {
-                                                    tmd.text_payload =
-                                                        Some(format!("{ssid}: {}", payload.trim()));
-                                                    tmd.text_type = Some(TextPayloadType::Wifi);
-                                                }
-                                            },
-                                            false,
-                                        )
-                                        .await;
+                                if let Some(ref text_payload) = self.state.text_payload.clone() {
+                                    match text_payload {
+                                        TextPayloadInfo::Url(_) => {
+                                            self.update_state(
+                                                |e| {
+                                                    if let Some(tmd) = e.transfer_metadata.as_mut() {
+                                                        tmd.text_payload = Some(payload);
+                                                        tmd.text_type = Some(TextPayloadType::Url);
+                                                    }
+                                                },
+                                                false,
+                                            )
+                                            .await;
+                                        }
+                                        TextPayloadInfo::Text(_) => {
+                                            self.update_state(
+                                                |e| {
+                                                    if let Some(tmd) = e.transfer_metadata.as_mut() {
+                                                        tmd.text_payload = Some(payload);
+                                                        tmd.text_type = Some(TextPayloadType::Text);
+                                                    }
+                                                },
+                                                false,
+                                            )
+                                            .await;
+                                        }
+                                        TextPayloadInfo::Wifi((_, ssid)) => {
+                                            self.update_state(
+                                                |e| {
+                                                    if let Some(tmd) = e.transfer_metadata.as_mut() {
+                                                        tmd.text_payload =
+                                                            Some(format!("{ssid}: {}", payload.trim()));
+                                                        tmd.text_type = Some(TextPayloadType::Wifi);
+                                                    }
+                                                },
+                                                false,
+                                            )
+                                            .await;
+                                        }
                                     }
                                 }
 
@@ -652,11 +649,11 @@ impl InboundRequest {
                         }
 
                         if !chunk.body().is_empty() {
-                            file_internal
+                            let file = file_internal
                                 .file
                                 .as_ref()
-                                .unwrap()
-                                .write_all_at(chunk.body(), current_offset as u64)?;
+                                .ok_or_else(|| anyhow!("File handle not open for payload {payload_id}"))?;
+                            file.write_all_at(chunk.body(), current_offset as u64)?;
                             file_internal.bytes_transferred += chunk_size as i64;
 
                             self.update_state(
@@ -826,10 +823,15 @@ impl InboundRequest {
             let mut total_bytes: u64 = 0;
 
             for file in &introduction.file_metadata {
-                info!("File name: {}", file.name());
+                let safe_name = std::path::Path::new(file.name())
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .unwrap_or("received_file");
+
+                info!("File name: {} (sanitized: {})", file.name(), safe_name);
 
                 let mut dest = get_download_dir();
-                dest.push(file.name());
+                dest.push(safe_name);
 
                 info!("Destination: {:?}", dest);
                 if dest.exists() {
@@ -837,7 +839,7 @@ impl InboundRequest {
                     dest.pop();
 
                     loop {
-                        dest.push(format!("{}_{}", counter, file.name()));
+                        dest.push(format!("{}_{}", counter, safe_name));
                         if !dest.exists() {
                             break;
                         }
@@ -857,7 +859,7 @@ impl InboundRequest {
                 };
                 total_bytes += info.total_size as u64;
                 self.state.transferred_files.insert(file.payload_id(), info);
-                files_name.push(file.name().to_owned());
+                files_name.push(safe_name.to_owned());
             }
 
             let metadata = TransferMetadata {
@@ -884,9 +886,8 @@ impl InboundRequest {
                 true,
             )
             .await;
-        } else if introduction.text_metadata.len() == 1 {
+        } else if let Some(meta) = introduction.text_metadata.first() {
             trace!("process_introduction: handling text_metadata");
-            let meta = introduction.text_metadata.first().unwrap();
 
             match meta.r#type() {
                 text_metadata::Type::Url => {
@@ -941,9 +942,8 @@ impl InboundRequest {
 					.await?;
                 }
             }
-        } else if introduction.wifi_credentials_metadata.len() == 1 {
+        } else if let Some(meta) = introduction.wifi_credentials_metadata.first() {
             trace!("process_introduction: handling wifi_credentials_metadata");
-            let meta = introduction.wifi_credentials_metadata.first().unwrap();
 
             let metadata = TransferMetadata {
                 id: self.state.id.clone(),
@@ -1002,11 +1002,14 @@ impl InboundRequest {
         let ids: Vec<i64> = self.state.transferred_files.keys().cloned().collect();
 
         for id in ids {
-            let mfi = self.state.transferred_files.get_mut(&id).unwrap();
-
-            let file = File::create(&mfi.file_url)?;
-            info!("Created file: {:?}", &file);
-            mfi.file = Some(file);
+            if let Some(mfi) = self.state.transferred_files.get_mut(&id) {
+                if let Some(parent) = mfi.file_url.parent() {
+                    let _ = std::fs::create_dir_all(parent);
+                }
+                let file = File::create(&mfi.file_url)?;
+                info!("Created file: {:?}", &file);
+                mfi.file = Some(file);
+            }
         }
 
         let frame = sharing_nearby::Frame {

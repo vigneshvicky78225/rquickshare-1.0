@@ -52,17 +52,33 @@ export function formatDate(timestamp: number): string {
 	return `${date.toLocaleDateString([], { month: 'short', day: 'numeric' })}, ${timeStr}`;
 }
 
+export function formatRelativeTime(timestamp: number): string {
+	const now = Date.now();
+	const diffMs = Math.max(0, now - timestamp);
+	const diffSec = Math.floor(diffMs / 1000);
+	if (diffSec < 60) return 'Just now';
+	const diffMin = Math.floor(diffSec / 60);
+	if (diffMin < 60) return `${diffMin}m ago`;
+	const diffHours = Math.floor(diffMin / 60);
+	if (diffHours < 24) return `${diffHours}h ago`;
+	const diffDays = Math.floor(diffHours / 24);
+	if (diffDays < 7) return `${diffDays}d ago`;
+	return formatDate(timestamp);
+}
+
 export function getDeviceIcon(type: DeviceType): string {
 	switch (type) {
-		case 'Phone':
-			return 'smartphone';
-		case 'Tablet':
-			return 'tablet_mac';
-		case 'Laptop':
-			return 'laptop';
-		case 'Unknown':
-		default:
-			return 'devices';
+	case 'Phone':
+		return 'smartphone';
+	case 'Tablet':
+		return 'tablet_mac';
+	case 'Laptop':
+		return 'laptop';
+	case 'Desktop':
+		return 'desktop_windows';
+	case 'Unknown':
+	default:
+		return 'devices';
 	}
 }
 

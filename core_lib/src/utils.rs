@@ -229,6 +229,111 @@ pub fn get_local_ip_addresses() -> Vec<String> {
     }
 }
 
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct NetworkInterfaceInfo {
+    pub name: String,
+    pub ip: String,
+    pub netmask: Option<String>,
+    pub is_loopback: bool,
+}
+
+pub fn get_detailed_network_interfaces() -> Vec<NetworkInterfaceInfo> {
+    if let Ok(if_addrs) = get_if_addrs() {
+        if_addrs
+            .into_iter()
+            .map(|if_addr| {
+                let netmask = match if_addr.addr {
+                    get_if_addrs::IfAddr::V4(ref v4) => Some(v4.netmask.to_string()),
+                    get_if_addrs::IfAddr::V6(ref v6) => Some(v6.netmask.to_string()),
+                };
+                let ip = if_addr.ip().to_string();
+                let is_loopback = if_addr.is_loopback();
+                NetworkInterfaceInfo {
+                    name: if_addr.name,
+                    ip,
+                    netmask,
+                    is_loopback,
+                }
+            })
+            .collect()
+    } else {
+        Vec::new()
+    }
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct BleProbeResult {
+    pub available: bool,
+    pub adapter_name: Option<String>,
+    pub adapter_address: Option<String>,
+    pub is_powered: bool,
+    pub message: String,
+}
+
+pub async fn probe_ble_subsystem() -> BleProbeResult {
+    #[cfg(all(feature = "experimental", target_os = "linux"))]
+    {
+        match tokio::time::timeout(std::time::Duration::from_millis(600), async {
+            let session = bluer::Session::new().await?;
+            let adapter = session.default_adapter().await?;
+            let name = adapter.name().to_string();
+            let addr = adapter.address().await?.to_string();
+            let powered = adapter.is_powered().await.unwrap_or(false);
+            Ok::<_, anyhow::Error>((name, addr, powered))
+        })
+        .await
+        {
+            Ok(Ok((name, addr, powered))) => BleProbeResult {
+                available: true,
+                adapter_name: Some(name),
+                adapter_address: Some(addr),
+                is_powered: powered,
+                message: if powered {
+                    "Bluetooth controller active and ready for BLE discovery".into()
+                } else {
+                    "Bluetooth adapter detected but currently powered off".into()
+                },
+            },
+            Ok(Err(e)) => {
+                if std::path::Path::new("/sys/class/bluetooth/hci0").exists() {
+                    BleProbeResult {
+                        available: true,
+                        adapter_name: Some("hci0".into()),
+                        adapter_address: None,
+                        is_powered: true,
+                        message: "Bluetooth controller (hci0) detected via sysfs".into(),
+                    }
+                } else {
+                    BleProbeResult {
+                        available: false,
+                        adapter_name: None,
+                        adapter_address: None,
+                        is_powered: false,
+                        message: format!("Bluetooth adapter not detected or BlueZ unavailable: {e}"),
+                    }
+                }
+            }
+            Err(_) => BleProbeResult {
+                available: false,
+                adapter_name: None,
+                adapter_address: None,
+                is_powered: false,
+                message: "Bluetooth probe timed out".into(),
+            },
+        }
+    }
+    #[cfg(not(all(feature = "experimental", target_os = "linux")))]
+    {
+        BleProbeResult {
+            available: false,
+            adapter_name: None,
+            adapter_address: None,
+            is_powered: false,
+            message: "Bluetooth Low Energy not supported on this platform".into(),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

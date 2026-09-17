@@ -4,11 +4,11 @@ use crate::AppState;
 pub async fn start_discovery(state: tauri::State<'_, AppState>) -> Result<(), String> {
     info!("start_discovery");
 
-    state
+    let mut rqs = state
         .rqs
         .lock()
-        .unwrap()
-        .discovery(state.dch_sender.clone())
+        .map_err(|e| format!("unable to lock rqs: {e}"))?;
+    rqs.discovery(state.dch_sender.clone())
         .map_err(|e| format!("unable to start discovery: {}", e))
 }
 
@@ -16,5 +16,7 @@ pub async fn start_discovery(state: tauri::State<'_, AppState>) -> Result<(), St
 pub fn stop_discovery(state: tauri::State<'_, AppState>) {
     info!("stop_discovery");
 
-    state.rqs.lock().unwrap().stop_discovery();
+    if let Ok(mut rqs) = state.rqs.lock() {
+        rqs.stop_discovery();
+    }
 }

@@ -38,6 +38,18 @@ module.exports = {
 					'on-error': 'var(--m3-on-error)',
 					'error-container': 'var(--m3-error-container)',
 					'on-error-container': 'var(--m3-on-error-container)',
+					success: 'var(--m3-success)',
+					'on-success': 'var(--m3-on-success)',
+					'success-container': 'var(--m3-success-container)',
+					'on-success-container': 'var(--m3-on-success-container)',
+					warning: 'var(--m3-warning)',
+					'on-warning': 'var(--m3-on-warning)',
+					'warning-container': 'var(--m3-warning-container)',
+					'on-warning-container': 'var(--m3-on-warning-container)',
+					info: 'var(--m3-info)',
+					'on-info': 'var(--m3-on-info)',
+					'info-container': 'var(--m3-info-container)',
+					'on-info-container': 'var(--m3-on-info-container)',
 				}
 			},
 			boxShadow: {
