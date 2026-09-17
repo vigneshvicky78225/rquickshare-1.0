@@ -115,6 +115,7 @@ pub fn set_device_name(app_handle: &AppHandle, name: String) -> Result<(), anyho
     Ok(())
 }
 
+#[allow(dead_code)]
 pub fn get_theme(app_handle: &AppHandle) -> String {
     let store = _get_store(app_handle);
 
@@ -124,6 +125,7 @@ pub fn get_theme(app_handle: &AppHandle) -> String {
         .unwrap_or(String::from("System"))
 }
 
+#[allow(dead_code)]
 pub fn set_theme(app_handle: &AppHandle, theme: String) -> Result<(), anyhow::Error> {
     let store = _get_store(app_handle);
     store.set("theme", theme);

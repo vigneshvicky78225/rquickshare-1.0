@@ -70,6 +70,8 @@ async fn main() -> Result<(), anyhow::Error> {
             cmds::get_hostname,
             cmds::send_payload,
             cmds::send_to_rs,
+            cmds::get_files_metadata,
+            cmds::get_network_diagnostics,
         ])
         .setup(|app| {
             // Setting up logging inside file for the app

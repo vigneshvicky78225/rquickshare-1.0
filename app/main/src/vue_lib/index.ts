@@ -7,6 +7,7 @@ export * from './utils';
 export { ToastNotification, ToastMessage };
 
 export { useToastStore } from './stores/useToastStore';
+export { useAppStore } from './stores/useAppStore';
 
 export function opt<T>(v?: T) {
 	return v ?? null;

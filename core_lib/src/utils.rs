@@ -217,6 +217,18 @@ pub fn is_not_self_ip(ip_address: &Ipv4Addr) -> bool {
     true
 }
 
+pub fn get_local_ip_addresses() -> Vec<String> {
+    if let Ok(if_addrs) = get_if_addrs() {
+        if_addrs
+            .into_iter()
+            .filter(|if_addr| !if_addr.is_loopback())
+            .map(|if_addr| if_addr.ip().to_string())
+            .collect()
+    } else {
+        Vec::new()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
