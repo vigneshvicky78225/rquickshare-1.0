@@ -1,225 +1,138 @@
 <div align="center">
-  <h1>rquickshare</h1>
-
+  <h1>RQuickShare v1.0</h1>
   <p>
-    <strong>NearbyShare/QuickShare for Linux and MacOS</strong>
+    <strong>Seamless Nearby Share / Quick Share for Linux</strong>
   </p>
   <p>
-
-[![CI](https://github.com/Martichou/rquickshare/actions/workflows/build.yml/badge.svg)](https://github.com/Martichou/rquickshare/actions)
-[![CI](https://github.com/Martichou/rquickshare/actions/workflows/lint.yml/badge.svg)](https://github.com/Martichou/rquickshare/actions)
-
+    Fast, private, and wireless file sharing between Android devices and Linux desktops.
   </p>
 </div>
 
-![demo image](.github/demo.png)
+---
 
-Installation
---------------------------
+## Overview
 
-You simply have to download the latest release.
+**RQuickShare v1.0** is an open-source Linux client for Google's **Quick Share** (formerly Nearby Share) protocol. It enables high-speed local network file and text transfers between Android phones/tablets and Linux computers without requiring cloud services or external cables.
 
-**Important notes:**
-- The minimum GLIBC version supported is included in the pkg name.
-  - You can check yours with `ldd --version`.
-- RQuickShare is distributed with two version (main & legacy):
-  - Legacy is for compatibility with older Ubuntu versions.
-  - Main is for future support of newer versions of Ubuntu.
+---
 
-#### macOS
+## ✨ Features in v1.0
 
-Simply install the .dmg.
+- 🎨 **Material Design 3 (M3) Interface**
+  - Polished desktop interface with dynamic Light, Dark, and System theme synchronization.
+  - Smooth transitions, responsive window layouts, and customizable reduced-motion mode.
 
-Note that you may have to first allow the app to install under `Settings > Privacy & Security > Security` (you should see a dialog asking for permission)
+- 📡 **Interactive Discovery Radar**
+  - Visual discovery radar displaying nearby Android devices in real-time.
+  - Device type identification (Phone, Tablet, Laptop, Desktop) and live connection states.
 
-#### Linux
+- 📂 **Multi-File Staging & Drag-and-Drop**
+  - Drag and drop files or folders directly into the application window.
+  - Multi-file queue with file type indicators, size summaries, and thumbnail previews.
+  - Pre-flight send confirmation dialog to verify recipient and payload before transmission.
 
-##### Install dependencies
+- 📊 **V2 Transfer Center**
+  - Dedicated transfer history with status filtering: **Active**, **Completed**, **Failed**, **Cancelled**, **Sent**, and **Received**.
+  - One-click **Retry** for failed or interrupted transfers.
+  - Direct file location launcher (`xdg-open`) and history clearing.
 
-RQuickShare requires one of the following libraries to be installed:
+- 📋 **Text & Web Link Sharing**
+  - Receive URLs, clipboard snippets, and notes seamlessly from Android devices.
+  - One-click **Copy to Clipboard** and instant **Open Link** in default browser.
 
-- `libayatana-appindicator`
-- `libappindicator3`
+- 🔍 **Real-Time Network Diagnostics**
+  - Verifies local IP addresses, active listening TCP ports, Bluetooth/BLE adapter availability, and download directory write permissions.
+  - Diagnostic report generator to easily troubleshoot connectivity issues.
 
-The files should (in theory) install those dependencies by themselves, but if this is not the case you may have to install those manually.
+- 🖥️ **Native Desktop Integration**
+  - System tray icon with transfer activity badges and quick actions.
+  - Meaningful desktop notifications for incoming transfers and completions.
+  - Minimize-to-tray and start-on-boot support.
 
-##### Install rquickshare
+- ♿ **Full Accessibility**
+  - Complete keyboard navigation with visible focus outlines.
+  - Screen-reader ARIA live region announcements for transfer milestones and status updates.
+
+---
+
+## 🚀 Installation
+
+### Fedora / RHEL / openSUSE (RPM)
+
+Download the `.rpm` package from the [Releases](https://github.com/vigneshvicky78225/rquickshare-1.0/releases) tab:
+
 ```bash
-sudo dpkg -i r-quick-share_${VERSION}.deb
+# Install using dnf (recommended)
+sudo dnf install ./RQuickShare-*.rpm
+
+# Or via rpm directly
+sudo rpm -Uvh ./RQuickShare-*.rpm
 ```
 
-#### Debian
+### Debian / Ubuntu (.deb)
+
 ```bash
-sudo dpkg -i r-quick-share_${VERSION}.deb
+sudo dpkg -i r-quick-share_*.deb
+sudo apt-get install -f # resolve any missing dependencies if needed
 ```
 
-#### RPM
-```bash
-sudo rpm -i r-quick-share-${VERSION}.rpm
-```
-
-#### DNF (preferred over RPM)
-```bash
-sudo dnf install r-quick-share-${VERSION}.rpm
-```
-
-#### AppImage (no root required)
-
-AppImage is a little different. There's no installation needed, you simply have to give it the executable permission (+x on a chmod) to run it.
+### AppImage (Universal Linux)
 
 ```bash
-chmod +x r-quick-share_${VERSION}.AppImage
-```
-
-You can then either double click on it, or run it from the cmd line:
-
-```bash
-./r-quick-share_${VERSION}.AppImage
-```
-
-#### Snap
-
-The snap is not yet on the store, but you can install it with the following (you may need sudo):
-
-```bash
-snap install --dangerous r-quick-share_${VERSION}.snap
+chmod +x r-quick-share_*.AppImage
+./r-quick-share_*.AppImage
 ```
 
 ---
 
-<details>
-<summary>Unofficial Installation Methods</summary>
+## 🛠️ Building from Source
 
-#### AUR (Arch)
+### Prerequisites
 
-For Arch Linux, you can install it from the AUR by using an AUR helper like yay:
+Ensure the following build tools and libraries are installed on your Linux system:
 
-```bash
-yay -S r-quick-share
-```
+- **Rust & Cargo** (1.80+)
+- **Node.js** (v18+) & **pnpm** (9+)
+- **GTK3 & WebKit2GTK**:
+  - Fedora: `sudo dnf install gtk3-devel webkit2gtk4.1-devel libappindicator-gtk3-devel`
+  - Ubuntu/Debian: `sudo apt install libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev`
 
-### Nix
-
-Available here: [NixOS](https://search.nixos.org/packages?channel=24.05&show=rquickshare&from=0&size=50&sort=relevance&type=packages&query=rquickshare)
-
-A nix-shell will temporarily modify your $PATH environment variable. This can be used to try a piece of software before deciding to permanently install it.
+### Build Steps
 
 ```bash
-$ nix-shell -p rquickshare
+# 1. Clone the repository
+git clone https://github.com/vigneshvicky78225/rquickshare-1.0.git
+cd rquickshare-1.0/app/main
+
+# 2. Install frontend dependencies
+pnpm install
+
+# 3. Run in development mode
+pnpm run tauri dev
+
+# 4. Build release package (RPM)
+pnpm run tauri build -b rpm
 ```
-</details>
+
+The compiled binary and RPM package will be located in:
+`app/main/src-tauri/target/release/bundle/rpm/`
 
 ---
 
-Limitations
---------------------------
+## 🔧 Troubleshooting & FAQ
 
-- **Wi-Fi LAN only**. Your devices need to be on the same network for this app to work.
+### Android device doesn't detect the Linux PC
+1. Ensure both devices are connected to the **same Wi-Fi network** or local subnet.
+2. Confirm that **mDNS / multicast traffic** is permitted on your router (client isolation must be disabled).
+3. If your PC has Bluetooth, make sure it is powered on so that Quick Share BLE beacons can trigger discovery.
+4. Check the **Diagnostics** tab in RQuickShare to verify your IP address and bound port.
 
-FAQ
---------------------------
+### Transfers fail or timeout
+- If you have a local firewall active (such as `firewalld` or `ufw`), allow the listening port displayed under **Diagnostics** (or configure a fixed port in settings).
+- Ensure your download destination folder is accessible and has write permissions.
 
-### My Android device doesn't see my laptop
+---
 
-Make sure both your devices are on the same WiFi network. mDNS communication should be allowed on the network; this may not be the case if you're on a public network (coffee shops, airports, etc.).
+## 📄 License & Terms
 
-### My laptop doesn't see my Android device
-
-For some reason, Android doesn't broadcast its mDNS service all the time, even when in "Everyone" mode.
-
-The first solution (implemented in RQuickShare for Linux) is to broadcast a bluetooth advertisement so that Android will then make its mDNS available.
-Of course, for this you need to have bluetooth on your laptop/desktop. If you don't have that, continue reading.
-
-As a workaround, you can use the "[Files](https://play.google.com/store/apps/details?id=com.google.android.apps.nbu.files)" app on your Android device and go to the "Nearby Share" tab (if it's not present, continue reading).
-
-A second workaround is to download a Shortcut maker (see [here](https://xdaforums.com/t/how-to-manually-create-a-homescreen-shortcut-to-a-known-unique-android-activity.4336833)) to create a shortcut to the particular intent:
-
-- Method A:
-	- Activity: `com.google.android.gms.nearby.sharing.ReceiveSurfaceActivity`
-
-- Method B:
-	- Action: `com.google.android.gms.RECEIVE_NEARBY`
-	- Mime type: `*/*`
-
-_Note: Samsung did something shady with Quick Share, so the above workaround may not work. Unfortunately, there's no alternative at the moment. Sorry._
-
-### When sharing a file, my phone appears and disappears "randomly"
-
-TLDR: This is normal if you're just using bluetooth (as explained in the previous point).
-
-Android will see that your laptop/desktop is trying to share a file and will reveal itself. But for some reason, Android will de-register its service from time to time and will only then be revealed again once it detects the bluetooth message again.
-
-### Once I close the app, it won't reopen
-
-Make sure the app is really closed by running:
-
-```bash
-ps aux | grep r-quick-share
-```
-
-If you see that the process is still running, it's because the app is not closed. This may be an intended behavior: when closing the window, the app won't stop and instead is still running and accessible via the system tray icon. However, if your distribution doesn't support/hasn't enabled this, it may be an issue for you.
-
-If you want to **really** close the app when clicking on the close button, you can change that inside the app by clicking on the three dots and then "Stop app on close".
-
-### My firewall is blocking the connection
-
-In this case, you may want to configure a static port to allow it in your firewall. You can do so by modifying the config file as follow:
-
-```bash
-# linux
-vim ./.local/share/dev.mandre.rquickshare/.settings.json
-
-# mac
-vim Library/Application\ Support/dev.mandre.rquickshare/.settings.json
-
-# to be sure
-find $HOME -name ".settings.json"
-```
-
-> [!WARNING]
->
-> The json must stay valid after your modification; for example, if "port" is the last item of the JSON it must not have a comma after it, otherwise the config will be reset.
-
-```json
-{
-	...existing_config...,
-	"port": 12345
-}
-```
-
-By default the port is random (the OS will decide).
-
-### The app opens but I just get a blank window or cannot run it.
-
-This happens for some users running Linux + NVIDIA cards.
-
-The workaround is to start RQuickShare with an env variable defined as follows:
-
-```bash
-env WEBKIT_DISABLE_COMPOSITING_MODE=1 rquickshare
-```
-
-Alternatively, you may try the `legacy` variant.
-
-WIP Notes
---------------------------
-
-`rquickshare` is still in development (WIP) and currently only supports Linux even though it should be compatible with macOS too. Keep in mind that the design may change between versions, so flexibility is key.
-
-Got feedback or suggestions? We'd love to hear them! Feel free to open an issue and share your thoughts.
-
-Credits
---------------------------
-
-This project wouldn't exist without those amazing open-source project:
-
-- https://github.com/grishka/NearDrop
-- https://github.com/vicr123/QNearbyShare
-
-
-Contributing
---------------------------
-
-Pull requests are welcome. For major changes, please open an issue first to discuss what you would like to change.
-# rquickshare-0.11.5
-# rquickshare-1.0
+This project is currently **unlicensed**. All rights are reserved by the author. You may clone and build the project for personal use, testing, and evaluation. No warranty or formal license terms are granted at this time.
