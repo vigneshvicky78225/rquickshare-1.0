@@ -222,3 +222,4 @@ Contributing
 
 Pull requests are welcome. For major changes, please open an issue first to discuss what you would like to change.
 # rquickshare-0.11.5
+# rquickshare-1.0
